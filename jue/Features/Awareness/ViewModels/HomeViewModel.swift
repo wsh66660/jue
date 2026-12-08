@@ -19,6 +19,8 @@ final class HomeViewModel {
     private(set) var dailyStatistics: DailyStatistics?
     private(set) var recentEvents: [AwarenessEvent] = []
     private(set) var todayJournalExists = false
+    /// 当前未结束的静坐场次(首页「静坐进行中」状态展示,优化文档 4.1)
+    private(set) var activeSession: MeditationSession?
     private(set) var categories: [ThoughtCategory] = []
     private(set) var contexts: [AwarenessContext] = []
 
@@ -35,6 +37,7 @@ final class HomeViewModel {
     private let awarenessService: any AwarenessServiceProtocol
     private let statisticsService: any StatisticsServiceProtocol
     private let journalService: any JournalServiceProtocol
+    private let meditationService: any MeditationServiceProtocol
     private let calendarProvider: CalendarProvider
     private let dateProvider: any DateProvider
 
@@ -45,12 +48,14 @@ final class HomeViewModel {
         awarenessService: any AwarenessServiceProtocol,
         statisticsService: any StatisticsServiceProtocol,
         journalService: any JournalServiceProtocol,
+        meditationService: any MeditationServiceProtocol,
         calendarProvider: CalendarProvider = CalendarProvider(),
         dateProvider: any DateProvider = SystemDateProvider()
     ) {
         self.awarenessService = awarenessService
         self.statisticsService = statisticsService
         self.journalService = journalService
+        self.meditationService = meditationService
         self.calendarProvider = calendarProvider
         self.dateProvider = dateProvider
     }
@@ -70,10 +75,12 @@ final class HomeViewModel {
             async let journalTask = journalService.getJournal(date: dayString)
             async let categoriesTask = awarenessService.fetchCategories()
             async let contextsTask = awarenessService.fetchContexts()
+            async let activeTask = meditationService.fetchActiveSession()
 
             dailyStatistics = try await statsTask
             recentEvents = try await recentTask
             todayJournalExists = (try await journalTask) != nil
+            activeSession = try await activeTask
             categories = try await categoriesTask
             contexts = try await contextsTask
             errorMessage = nil

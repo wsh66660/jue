@@ -43,6 +43,17 @@ final class DatabaseManager: Sendable {
 
         // 执行迁移(失败将终止启动流程,由调用方提示恢复,开发文档 §4.1)
         try DatabaseMigrations.migrate(dbPool)
+
+        // WAL/-wal/-shm 与主库同等保护(优化文档 6.1:不能只设置主库文件)
+        for suffix in ["-wal", "-shm"] {
+            let sidecar = URL(fileURLWithPath: databaseURL.path + suffix)
+            if FileManager.default.fileExists(atPath: sidecar.path) {
+                try? FileManager.default.setAttributes(
+                    [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                    ofItemAtPath: sidecar.path
+                )
+            }
+        }
     }
 
     /// 正式数据库路径:Application Support/JUE/jue.sqlite

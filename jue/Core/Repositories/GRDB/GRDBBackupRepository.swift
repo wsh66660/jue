@@ -127,6 +127,10 @@ struct GRDBBackupRepository: BackupRepositoryProtocol {
             try fm.removeItem(at: url)
         }
         try fm.copyItem(at: databaseURL, to: url)
+        try? fm.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
         for suffix in ["-wal", "-shm"] {
             let sidecar = URL(fileURLWithPath: databaseURL.path + suffix)
             guard fm.fileExists(atPath: sidecar.path) else { continue }
@@ -135,6 +139,10 @@ struct GRDBBackupRepository: BackupRepositoryProtocol {
                 try fm.removeItem(at: destination)
             }
             try fm.copyItem(at: sidecar, to: destination)
+            try? fm.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: destination.path
+            )
         }
     }
 

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Algorithm Tests
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project jue.xcodeproj -scheme jue
+
+      - name: Build (Debug, iOS Simulator)
+        run: >
+          xcodebuild -project jue.xcodeproj -scheme jue
+          -destination 'generic/platform=iOS Simulator'
+          -configuration Debug build
+
+      - name: Core algorithm tests
+        run: ./tools/run_algorithm_tests.sh

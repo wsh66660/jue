@@ -32,7 +32,8 @@ struct HomeView: View {
         _viewModel = State(initialValue: HomeViewModel(
             awarenessService: container.awarenessService,
             statisticsService: container.statisticsService,
-            journalService: container.journalService
+            journalService: container.journalService,
+            meditationService: container.meditationService
         ))
     }
 
@@ -101,6 +102,7 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: JUESpacing.lg) {
                 headerSection
+                activeMeditationBanner
                 TodayCounterCard(statistics: viewModel.dailyStatistics)
                 mainActions
                 RecentAwarenessList(
@@ -116,6 +118,37 @@ struct HomeView: View {
             .padding(.vertical, JUESpacing.md)
         }
         .scrollIndicators(.hidden)
+    }
+
+    // MARK: - 静坐进行中状态条(优化文档 4.1:有活动静坐时首页明确显示当前状态)
+
+    @ViewBuilder
+    private var activeMeditationBanner: some View {
+        if let session = viewModel.activeSession {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: session.status == .paused ? "pause.circle.fill" : "leaf.fill")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.status == .paused ? "静坐已暂停" : "静坐进行中")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("开始于 \(JUEDateFormat.dateTimeString(session.startTime))")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Button("去处理") {
+                    showMeditation = true
+                }
+                .juePlainButton()
+                .accessibilityHint("进入静坐流程处理当前场次")
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     // MARK: - A. 顶部区域(PRD §3.1)

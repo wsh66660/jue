@@ -36,6 +36,16 @@ enum DatabaseMigrations {
             try seedDefaultTaxonomy(db)
         }
 
+        // v2:数据库级「单一活动静坐场次」保护(优化文档 5.1;已发布迁移不修改,新增迁移)。
+        // 表达式唯一索引:活动行(running/paused 且未删除)取值 1,多行即唯一冲突;
+        // 非活动行取 NULL,不参与唯一性。
+        migrator.registerMigration("v2_one_active_session") { db in
+            try db.execute(sql: """
+            CREATE UNIQUE INDEX idx_one_active_meditation_session
+            ON meditation_session((CASE WHEN session_status IN (0, 1) AND deleted_at IS NULL THEN 1 END));
+            """)
+        }
+
         try migrator.migrate(dbPool)
     }
 

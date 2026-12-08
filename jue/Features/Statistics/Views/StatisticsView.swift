@@ -42,6 +42,8 @@ struct StatisticsView: View {
                     if !viewModel.categoryDistribution.isEmpty {
                         categoryChartCard
                     }
+
+                    metricsFootnote
                 }
             }
             .padding(.horizontal, JUESpacing.lg)
@@ -246,6 +248,38 @@ struct StatisticsView: View {
             .map { "\($0.name) \($0.count) 次" }
             .joined(separator:",")
         return "念头分类分布: \(top)"
+    }
+
+    // MARK: - 指标说明(优化文档 4.7:轻量解释统计口径,避免误解)
+
+    private var metricsFootnote: some View {
+        JUECard {
+            VStack(alignment: .leading, spacing: JUESpacing.sm) {
+                Text("指标说明")
+                    .font(JUETypography.sectionHeader)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
+                footnoteRow("有效静坐时长", "总静坐时间减去暂停区间;跨午夜的静坐按自然日分摊。")
+                footnoteRow("觉察密度", "静坐期间每小时记录的觉察次数;无静坐时长时不显示。")
+                footnoteRow("回归率", "在已填写回归状态的记录中,标记为已回归的比例;未填写不计入分母。")
+                Text("统计只描述客观记录;觉察次数不代表修行水平。")
+                    .font(JUETypography.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func footnoteRow(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(JUETypography.caption)
+                .fontWeight(.medium)
+                .foregroundStyle(JUEColors.textPrimary)
+            Text(text)
+                .font(JUETypography.caption)
+                .foregroundStyle(JUEColors.textSecondary)
+        }
     }
 
     // MARK: - 错误横幅

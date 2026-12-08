@@ -14,6 +14,7 @@
 //
 
 import Foundation
+import CryptoKit
 
 /// 版本化备份文件结构(开发文档 §12.1)。
 /// 所有表数组均为可选:缺失的表视为空,兼容未来版本文件结构
@@ -39,6 +40,8 @@ struct JUEBackupFile: Codable, Sendable {
     var quoteFavorites: [QuoteFavoriteRecord]?
     var reminderSettings: [ReminderSettingRecord]?
     var appSettings: [AppSettingRecord]?
+    /// SHA-256 完整性校验和(规范序列化比对,优化文档 5.4)
+    var checksum: String?
 
     enum CodingKeys: String, CodingKey {
         case app
@@ -57,6 +60,7 @@ struct JUEBackupFile: Codable, Sendable {
         case quoteFavorites = "quote_favorites"
         case reminderSettings = "reminder_settings"
         case appSettings = "app_settings"
+        case checksum
     }
 
     init(
@@ -75,7 +79,8 @@ struct JUEBackupFile: Codable, Sendable {
         quotes: [QuoteRecord]? = nil,
         quoteFavorites: [QuoteFavoriteRecord]? = nil,
         reminderSettings: [ReminderSettingRecord]? = nil,
-        appSettings: [AppSettingRecord]? = nil
+        appSettings: [AppSettingRecord]? = nil,
+        checksum: String? = nil
     ) {
         self.app = app
         self.schemaVersion = schemaVersion
@@ -93,6 +98,7 @@ struct JUEBackupFile: Codable, Sendable {
         self.quoteFavorites = quoteFavorites
         self.reminderSettings = reminderSettings
         self.appSettings = appSettings
+        self.checksum = checksum
     }
 
     var toDump: AllTablesDump {
@@ -170,7 +176,7 @@ final class BackupService: BackupServiceProtocol {
 
     func exportAll() async throws -> URL {
         let dump = try await backupRepository.dumpAll()
-        let file = JUEBackupFile(
+        var file = JUEBackupFile(
             app: JUEBackupFile.appIdentifier,
             schemaVersion: DatabaseMigrations.schemaVersion,
             exportTime: dateProvider.now,
@@ -188,6 +194,13 @@ final class BackupService: BackupServiceProtocol {
             reminderSettings: dump.reminderSettings,
             appSettings: dump.appSettings
         )
+        // 完整性校验和(优化文档 5.4:导出时写入 SHA-256)
+        do {
+            file.checksum = try canonicalChecksum(file)
+        } catch {
+            throw JUEError.databaseError(underlying: "checksum failed: \(error.localizedDescription)")
+        }
+
         let data: Data
         do {
             data = try JSONEncoderFactory.makeBackupEncoder().encode(file)
@@ -252,6 +265,12 @@ final class BackupService: BackupServiceProtocol {
     // MARK: - 私有
 
     private func readBackupFile(_ url: URL) throws -> JUEBackupFile {
+        // 文件大小门槛(优化文档 5.4:防止超大文件内存峰值)
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+           let size = attrs[.size] as? Int,
+           size > Self.maxImportBytes {
+            throw JUEError.backupInvalid
+        }
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -267,7 +286,28 @@ final class BackupService: BackupServiceProtocol {
         guard file.app == JUEBackupFile.appIdentifier else {
             throw JUEError.backupInvalid
         }
+        // 完整性校验和比对(优化文档 5.4:防截断/篡改;旧格式无校验和的文件拒绝导入)
+        guard let provided = file.checksum, !provided.isEmpty else {
+            throw JUEError.backupInvalid
+        }
+        guard try canonicalChecksum(file) == provided else {
+            throw JUEError.backupInvalid
+        }
         return file
+    }
+
+    private static let maxImportBytes = 50 * 1024 * 1024
+
+    /// 规范序列化校验和:对 checksum 置空占位、sortedKeys 的 JSON 字节做 SHA-256。
+    /// 与原文件排版无关,导入端可确定性重算(优化文档 5.4)。
+    private func canonicalChecksum(_ file: JUEBackupFile) throws -> String {
+        var canonical = file
+        canonical.checksum = ""
+        var encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(canonical)
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     private func checkSchemaVersion(_ version: Int) throws {
