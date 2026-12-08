@@ -1,0 +1,12 @@
+# Xcode 用户状态(不入库)
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# macOS
+.DS_Store
+
+# 代理本地配置
+.atomcode/
+
+# 说明:Package.resolved 需要提交以锁定依赖版本(开发文档 §18.2),勿忽略
