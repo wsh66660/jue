@@ -38,6 +38,12 @@ struct PracticeCenterView: View {
                 // V1.1 修行日记入口
                 journalEntryCard
 
+                // V1.1 修行计划入口
+                practicePlanEntryCard
+
+                // V1.1 每日语录入口
+                quoteEntryCard
+
                 upcomingSection
             }
             .padding(.horizontal, JUESpacing.lg)
@@ -179,6 +185,72 @@ struct PracticeCenterView: View {
             .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityElement(children: .combine)
             .accessibilityHint("打开修行日记列表")
+        }
+    }
+
+    // MARK: - V1.1 修行计划入口
+
+    private var practicePlanEntryCard: some View {
+        NavigationLink {
+            PracticePlanListView(container: container)
+        } label: {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: "calendar.badge.checkmark")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("修行计划")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("设置每日静坐/觉察/日记目标,长期观察修行进度")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("打开修行计划列表")
+        }
+    }
+
+    // MARK: - V1.1 每日语录入口
+
+    private var quoteEntryCard: some View {
+        NavigationLink {
+            QuoteCenterView(container: container)
+        } label: {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: "text.bubble.fill")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("每日语录")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("经典语录与提醒,支持收藏与分类浏览")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("打开每日语录中心")
         }
     }
 

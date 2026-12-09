@@ -18,6 +18,8 @@ final class AppContainer: Sendable {
     let meditationService: any MeditationServiceProtocol
     let statisticsService: any StatisticsServiceProtocol
     let journalService: any JournalServiceProtocol
+    let practiceService: any PracticeServiceProtocol
+    let quoteService: any QuoteServiceProtocol
     let backupService: any BackupServiceProtocol
 
     /// 正式环境:Application Support/JUE/jue.sqlite
@@ -38,6 +40,8 @@ final class AppContainer: Sendable {
         let meditationRepository = GRDBMeditationRepository(dbPool: dbPool, dateProvider: dateProvider)
         let statisticsRepository = GRDBStatisticsRepository(dbPool: dbPool)
         let journalRepository = GRDBJournalRepository(dbPool: dbPool, dateProvider: dateProvider)
+        let practiceRepository = GRDBPracticeRepository(dbPool: dbPool)
+        let quoteRepository = GRDBQuoteRepository(dbPool: dbPool)
         let backupRepository = GRDBBackupRepository(dbPool: dbPool, databaseURL: databaseURL)
 
         // Services(统一业务入口,开发文档 §20.2)
@@ -60,6 +64,16 @@ final class AppContainer: Sendable {
         self.journalService = JournalService(
             journalRepository: journalRepository,
             dateProvider: dateProvider
+        )
+        self.practiceService = PracticeService(
+            practiceRepository: practiceRepository,
+            awarenessRepository: awarenessRepository,
+            meditationRepository: meditationRepository,
+            journalRepository: journalRepository,
+            dateProvider: dateProvider
+        )
+        self.quoteService = QuoteService(
+            quoteRepository: quoteRepository
         )
         self.backupService = BackupService(
             backupRepository: backupRepository,

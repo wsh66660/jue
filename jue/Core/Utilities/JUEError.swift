@@ -18,6 +18,7 @@ enum JUEError: Error, Sendable {
     case journalNotFound
     case journalAlreadyExists
     case invalidCategory
+    case planNotFound
     case backupInvalid
     case backupVersionUnsupported(version: Int)
     case importConflict(detail: String?)
@@ -46,6 +47,8 @@ extension JUEError: LocalizedError {
             return "找不到对应的日记。"
         case .journalAlreadyExists:
             return "当天已有一篇日记,请直接编辑。"
+        case .planNotFound:
+            return "找不到对应的修行计划。"
         case .invalidCategory:
             return "念头分类无效或已被禁用。"
         case .backupInvalid:
