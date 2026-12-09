@@ -72,7 +72,7 @@ final class HomeViewModel {
 
             async let statsTask = statisticsService.getDailyStatistics(date: now, timezoneID: timezoneID)
             async let recentTask = awarenessService.fetchRecentEvents(limit: 5)
-            async let journalTask = journalService.getJournal(date: dayString)
+            async let journalTask = journalService.loadJournal(for: now, timezoneID: timezoneID)
             async let categoriesTask = awarenessService.fetchCategories()
             async let contextsTask = awarenessService.fetchContexts()
             async let activeTask = meditationService.fetchActiveSession()

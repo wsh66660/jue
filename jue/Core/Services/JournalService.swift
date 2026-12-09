@@ -2,135 +2,142 @@
 //  JournalService.swift
 //  jue
 //
-//  修行日记服务(详细开发文档 §6.5、PRD §3.10)。
-//  所有日记写入必须经过本服务(开发文档 §20.2)。
+//  修行日记服务(V1.1 开发文档 §3.3.7、§3.3.8)
+//  所有日记写入必须经过本服务(开发文档 §20.2)
 //
-//  保存原则(开发文档 §6.5):
-//  - 自动保存由 UI 层防抖(500~800ms)后调用 saveJournalDraft;
-//  - 离开页面前执行一次强制保存(UI 层职责);
-//  - 保存失败时 UI 层保留当前编辑内容;
-//  - 日记内容不进入普通日志、不进通知(开发文档 §16.4)。
+//  自动保存算法(开发文档 §3.3.8):
+//  - 用户输入 → 更新 ViewModel 内存状态 → 取消上一次保存 Task → 等待 600ms
+//    → 检查内容版本号 → 执行数据库保存 → 更新保存状态
+//  - 必须使用版本号防止旧请求覆盖新内容
 //
 
 import Foundation
 
 protocol JournalServiceProtocol: Sendable {
 
-    /// 创建某自然日的日记(当天已存在则抛 journalAlreadyExists)
-    func createJournal(date: String, timezoneID: String, content: String) async throws -> UUID
+    /// 加载某日的日记(不存在则返回 nil;UI 层负责创建草稿)
+    func loadJournal(for date: Date, timezoneID: String) async throws -> DailyJournal?
 
-    /// 更新日记内容与主观状态
-    func updateJournal(id: UUID, content: String, rating: Int?) async throws
+    /// 保存草稿(自动保存;不存在则创建,存在则更新)
+    func saveDraft(
+        for date: Date,
+        timezoneID: String,
+        content: String
+    ) async throws -> DailyJournal
 
-    /// 软删除日记(UI 层负责二次确认)
+    /// 更新自评(1~5,可为空)
+    func updateRating(journalID: UUID, rating: Int?) async throws
+
+    /// 删除日记(软删除;UI 层负责二次确认)
     func deleteJournal(id: UUID) async throws
 
-    /// 查询某自然日(yyyy-MM-dd)的日记
-    func getJournal(date: String) async throws -> DailyJournal?
+    /// 搜索日记正文(按关键词;日记内容不进入普通日志)
+    func search(keyword: String) async throws -> [DailyJournal]
 
-    /// 查询日期范围 [startDate, endDate](含两端)内的日记
-    func getJournals(from startDate: String, to endDate: String) async throws -> [DailyJournal]
-
-    /// 自动保存草稿:不存在则创建,存在则更新(幂等 upsert)
-    func saveJournalDraft(date: String, timezoneID: String, content: String, rating: Int?) async throws -> UUID
-
-    /// 查询最近 N 篇日记
-    func fetchRecentJournals(limit: Int) async throws -> [DailyJournal]
+    /// 查询日期范围内的日记列表
+    func fetchList(
+        from startDate: String,
+        to endDate: String,
+        limit: Int,
+        cursor: String?
+    ) async throws -> [DailyJournal]
 }
 
 final class JournalService: JournalServiceProtocol {
 
     private let journalRepository: any JournalRepositoryProtocol
+    private let calendarProvider: CalendarProvider
     private let dateProvider: any DateProvider
 
     init(
         journalRepository: any JournalRepositoryProtocol,
+        calendarProvider: CalendarProvider = CalendarProvider(),
         dateProvider: any DateProvider = SystemDateProvider()
     ) {
         self.journalRepository = journalRepository
+        self.calendarProvider = calendarProvider
         self.dateProvider = dateProvider
     }
 
-    func createJournal(date: String, timezoneID: String, content: String) async throws -> UUID {
-        guard isValidJournalDate(date) else {
-            throw JUEError.databaseError(underlying: "invalid journal_date: \(date)")
-        }
-        guard try await journalRepository.fetchJournal(date: date) == nil else {
-            throw JUEError.journalAlreadyExists
-        }
-        let now = dateProvider.now
-        let journal = DailyJournal(
-            journalDate: date,
-            timezoneID: timezoneID,
-            content: content,
-            createdAt: now,
-            updatedAt: now
-        )
-        try await journalRepository.insertJournal(journal)
-        return journal.id
+    func loadJournal(for date: Date, timezoneID: String) async throws -> DailyJournal? {
+        let journalDate = calendarProvider.localDateString(date, timezoneID: timezoneID)
+        return try await journalRepository.fetch(journalDate: journalDate)
     }
 
-    func updateJournal(id: UUID, content: String, rating: Int?) async throws {
-        // self_rating 1...5 由 UI 选择器保证,数据库 CHECK 约束兜底
-        try await journalRepository.updateJournal(
-            id: id,
-            content: content,
-            selfRating: rating,
-            updatedAt: dateProvider.now
-        )
+    func saveDraft(
+        for date: Date,
+        timezoneID: String,
+        content: String
+    ) async throws -> DailyJournal {
+        let journalDate = calendarProvider.localDateString(date, timezoneID: timezoneID)
+        let now = dateProvider.now
+
+        // 查询是否已存在(每天最多一篇有效日记)
+        if let existing = try await journalRepository.fetch(journalDate: journalDate) {
+            // 更新现有日记
+            var updated = existing
+            updated.content = content
+            updated.updatedAt = now
+            try await journalRepository.update(updated)
+            return updated
+        } else {
+            // 创建新日记
+            let entry = DailyJournal(
+                journalDate: journalDate,
+                timezoneID: timezoneID,
+                content: content,
+                createdAt: now,
+                updatedAt: now
+            )
+            try await journalRepository.insert(entry)
+            return entry
+        }
+    }
+
+    func updateRating(journalID: UUID, rating: Int?) async throws {
+        guard var entry = try await journalRepository.fetch(id: journalID) else {
+            throw JUEError.journalNotFound
+        }
+        entry.selfRating = rating
+        entry.updatedAt = dateProvider.now
+        try await journalRepository.update(entry)
     }
 
     func deleteJournal(id: UUID) async throws {
-        try await journalRepository.softDeleteJournal(id: id)
+        try await journalRepository.softDelete(id: id, at: dateProvider.now)
     }
 
-    func getJournal(date: String) async throws -> DailyJournal? {
-        try await journalRepository.fetchJournal(date: date)
-    }
-
-    func getJournals(from startDate: String, to endDate: String) async throws -> [DailyJournal] {
-        try await journalRepository.fetchJournals(from: startDate, to: endDate)
-    }
-
-    func saveJournalDraft(date: String, timezoneID: String, content: String, rating: Int?) async throws -> UUID {
-        guard isValidJournalDate(date) else {
-            throw JUEError.databaseError(underlying: "invalid journal_date: \(date)")
-        }
-        let now = dateProvider.now
-        if let existing = try await journalRepository.fetchJournal(date: date) {
-            try await journalRepository.updateJournal(
-                id: existing.id,
-                content: content,
-                selfRating: rating,
-                updatedAt: now
-            )
-            return existing.id
-        }
-        let journal = DailyJournal(
-            journalDate: date,
-            timezoneID: timezoneID,
-            content: content,
-            selfRating: rating,
-            createdAt: now,
-            updatedAt: now
+    func search(keyword: String) async throws -> [DailyJournal] {
+        // V1 简单实现:查询全部日记后在内存中过滤(日记数量有限)
+        // 未来可考虑 SQLite FTS 全文搜索
+        let today = dateProvider.now
+        let monthAgo = today.addingTimeInterval(-30 * 24 * 3600)
+        let startDate = calendarProvider.localDateString(
+            calendarProvider.dayInterval(of: monthAgo, timezoneID: TimeZone.current.identifier)?.start ?? monthAgo,
+            timezoneID: TimeZone.current.identifier
         )
-        try await journalRepository.insertJournal(journal)
-        return journal.id
+        let endDate = calendarProvider.localDateString(today, timezoneID: TimeZone.current.identifier)
+        let allEntries = try await journalRepository.fetchList(
+            from: startDate,
+            to: endDate,
+            limit: 1000,  // V1 限制最大返回数
+            cursor: nil
+        )
+        let keywordLower = keyword.lowercased()
+        return allEntries.filter { $0.content.lowercased().contains(keywordLower) }
     }
 
-    func fetchRecentJournals(limit: Int) async throws -> [DailyJournal] {
-        try await journalRepository.fetchRecentJournals(limit: limit)
-    }
-
-    // MARK: - 私有
-
-    /// 校验 yyyy-MM-dd 且为合法日历日期(拒绝 2026-13-45 之类)
-    private func isValidJournalDate(_ date: String) -> Bool {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        return formatter.date(from: date) != nil
+    func fetchList(
+        from startDate: String,
+        to endDate: String,
+        limit: Int,
+        cursor: String?
+    ) async throws -> [DailyJournal] {
+        try await journalRepository.fetchList(
+            from: startDate,
+            to: endDate,
+            limit: limit,
+            cursor: cursor
+        )
     }
 }

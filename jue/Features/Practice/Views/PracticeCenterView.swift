@@ -35,6 +35,9 @@ struct PracticeCenterView: View {
                     }
                 }
 
+                // V1.1 修行日记入口
+                journalEntryCard
+
                 upcomingSection
             }
             .padding(.horizontal, JUESpacing.lg)
@@ -144,6 +147,39 @@ struct PracticeCenterView: View {
         .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title),\(note),下一版本提供")
+    }
+
+    // MARK: - V1.1 修行日记入口
+
+    private var journalEntryCard: some View {
+        NavigationLink {
+            JournalListView(container: container)
+        } label: {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: "book.closed.fill")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("修行日记")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("记录今天的觉察与感悟,支持自动保存")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("打开修行日记列表")
+        }
     }
 
     // MARK: - 加载
