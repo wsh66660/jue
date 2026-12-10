@@ -12,6 +12,9 @@ import SwiftUI
 @main
 struct JUEApp: App {
 
+    /// UIApplicationDelegate 适配(V1.1 设计文档 §7.7:处理 Quick Action 回调)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     /// 启动结果:成功持有容器,失败持有错误
     private enum BootstrapState {
         case ready(AppContainer)

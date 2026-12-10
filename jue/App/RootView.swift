@@ -27,6 +27,9 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .awareness
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Quick Action 执行器(V1.1 设计文档 §7.7)
+    @State private var quickActionExecutor: QuickActionExecutor?
+
     var body: some View {
         TabView(selection: $selectedTab) {
 
@@ -66,6 +69,13 @@ struct RootView: View {
         .tint(JUEColors.primary)
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhase(newPhase)
+        }
+        .task {
+            // Quick Action 执行器初始化(等待数据库初始化完成后执行待处理操作)
+            quickActionExecutor = QuickActionExecutor(containerProvider: { [container] in
+                return container
+            })
+            await quickActionExecutor?.executePendingIfNeeded()
         }
     }
 
