@@ -42,6 +42,13 @@ struct ProfileView: View {
             VStack(spacing: JUESpacing.lg) {
                 headerCard
                 appearanceSection
+
+                // V1.1 提醒设置入口
+                reminderSettingsEntry
+
+                // V1.1 隐私设置入口
+                privacySettingsEntry
+
                 dataSection
                 aboutSection
                 Spacer(minLength: JUESpacing.xl)
@@ -444,6 +451,72 @@ struct ProfileView: View {
             } catch {
                 showResult(error.jueDisplayMessage)
             }
+        }
+    }
+
+    // MARK: - V1.1 提醒设置入口
+
+    private var reminderSettingsEntry: some View {
+        NavigationLink {
+            ReminderSettingsView(container: container)
+        } label: {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: "bell.fill")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("提醒设置")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("静坐/觉察/日记提醒,支持星期重复")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("打开提醒设置")
+        }
+    }
+
+    // MARK: - V1.1 隐私设置入口
+
+    private var privacySettingsEntry: some View {
+        NavigationLink {
+            PrivacySettingsView(container: container)
+        } label: {
+            HStack(spacing: JUESpacing.md) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.title3)
+                    .foregroundStyle(JUEColors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("隐私设置")
+                        .font(JUETypography.sectionHeader)
+                        .foregroundStyle(JUEColors.textPrimary)
+                    Text("Face ID 隐私锁,保护私人记录")
+                        .font(JUETypography.caption)
+                        .foregroundStyle(JUEColors.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(JUEColors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(JUESpacing.md)
+            .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("打开隐私设置")
         }
     }
 

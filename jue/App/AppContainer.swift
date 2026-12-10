@@ -10,7 +10,7 @@
 import Foundation
 import GRDB
 
-final class AppContainer: Sendable {
+final class AppContainer {
 
     let database: DatabaseManager
 
@@ -20,7 +20,11 @@ final class AppContainer: Sendable {
     let journalService: any JournalServiceProtocol
     let practiceService: any PracticeServiceProtocol
     let quoteService: any QuoteServiceProtocol
+    let reminderService: any ReminderServiceProtocol
     let backupService: any BackupServiceProtocol
+
+    /// 应用锁服务(V1.1 第三阶段:Face ID 隐私锁)
+    let appLockService: AppLockService
 
     /// 正式环境:Application Support/JUE/jue.sqlite
     convenience init() throws {
@@ -74,6 +78,15 @@ final class AppContainer: Sendable {
         )
         self.quoteService = QuoteService(
             quoteRepository: quoteRepository
+        )
+        let reminderRepository = GRDBReminderRepository(dbPool: dbPool)
+        self.reminderService = ReminderService(
+            reminderRepository: reminderRepository,
+            dateProvider: dateProvider
+        )
+        self.appLockService = AppLockService(
+            biometricService: LABiometricAuthenticationService(),
+            dateProvider: dateProvider
         )
         self.backupService = BackupService(
             backupRepository: backupRepository,

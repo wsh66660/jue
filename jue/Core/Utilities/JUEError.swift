@@ -19,6 +19,8 @@ enum JUEError: Error, Sendable {
     case journalAlreadyExists
     case invalidCategory
     case planNotFound
+    case reminderNotFound
+    case invalidReminderTime
     case backupInvalid
     case backupVersionUnsupported(version: Int)
     case importConflict(detail: String?)
@@ -49,6 +51,10 @@ extension JUEError: LocalizedError {
             return "当天已有一篇日记,请直接编辑。"
         case .planNotFound:
             return "找不到对应的修行计划。"
+        case .reminderNotFound:
+            return "找不到对应的提醒设置。"
+        case .invalidReminderTime:
+            return "提醒时间无效(小时 0-23,分钟 0-59)。"
         case .invalidCategory:
             return "念头分类无效或已被禁用。"
         case .backupInvalid:
