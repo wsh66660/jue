@@ -75,6 +75,16 @@ struct RootView: View {
             quickActionExecutor = QuickActionExecutor(containerProvider: { [container] in
                 return container
             })
+
+            // 延迟检查 pendingAction(AppDelegate 回调可能晚于 RootView.task)
+            // 轮询检查最多 2 秒(每 100ms 一次)
+            for _ in 0..<20 {
+                if QuickActionCoordinator.shared.pendingAction != nil {
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)  // 100ms
+            }
+
             await quickActionExecutor?.executePendingIfNeeded()
         }
     }
