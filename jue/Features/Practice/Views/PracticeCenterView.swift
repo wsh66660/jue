@@ -43,8 +43,6 @@ struct PracticeCenterView: View {
 
                 // V1.1 每日语录入口
                 quoteEntryCard
-
-                upcomingSection
             }
             .padding(.horizontal, JUESpacing.lg)
             .padding(.vertical, JUESpacing.md)
@@ -115,44 +113,6 @@ struct PracticeCenterView: View {
             return "今日已记录觉察 \(stats.totalCount) 次"
         }
         return "静坐与日常觉察,随时可以开始"
-    }
-
-    // MARK: - V1.1 功能预告(中性措辞)
-
-    private var upcomingSection: some View {
-        VStack(spacing: JUESpacing.sm) {
-            featurePreviewRow(icon: "list.bullet", title: "修行计划", note: "制定自己的训练计划与节奏")
-            featurePreviewRow(icon: "square.and.pencil", title: "修行日记", note: "每日复盘与感悟记录")
-            featurePreviewRow(icon: "text.bubble", title: "每日语录", note: "经典语录与提醒")
-        }
-    }
-
-    private func featurePreviewRow(icon: String, title: String, note: String) -> some View {
-        HStack(spacing: JUESpacing.md) {
-            Image(systemName: icon)
-                .foregroundStyle(JUEColors.textSecondary)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(JUETypography.body)
-                    .foregroundStyle(JUEColors.textPrimary)
-                Text(note)
-                    .font(JUETypography.caption)
-                    .foregroundStyle(JUEColors.textSecondary)
-            }
-            Spacer()
-            Text("下一版本")
-                .font(JUETypography.caption)
-                .foregroundStyle(JUEColors.textSecondary)
-                .padding(.horizontal, JUESpacing.sm)
-                .padding(.vertical, 2)
-                .background(JUEColors.secondary, in: Capsule())
-        }
-        .padding(JUESpacing.md)
-        .background(JUEColors.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title),\(note),下一版本提供")
     }
 
     // MARK: - V1.1 修行日记入口
